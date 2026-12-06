@@ -529,6 +529,10 @@ fn action_name(action: &Action) -> String {
             // Fairly crude but should get the job done in most cases.
             command.split_ascii_whitespace().next().unwrap_or("")
         ),
+        Action::WriteToSocket(address, message) => format!(
+            "Write <span face='monospace' bgcolor='#000000'>{}</span> to {}",
+            message, address
+        ),
         _ => String::from("FIXME: Unknown"),
     }
 }
