@@ -1,6 +1,8 @@
 use std::any::Any;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
+use std::io::Write as _;
+use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
 use calloop::timer::{TimeoutAction, Timer};
@@ -1032,6 +1034,14 @@ impl State {
                 let (token, _) = self.niri.activation_state.create_external_token(None);
                 self.spawner.spawn_sh(command, Some(token.clone()));
             }
+            Action::WriteToSocket(address, message) => match UnixStream::connect(&address) {
+                Ok(mut stream) => {
+                    if let Err(err) = stream.write_all(message.as_bytes()) {
+                        warn!("error writing to Unix socket {address:?}: {err:?}");
+                    }
+                }
+                Err(err) => warn!("error connecting to Unix socket {address:?}: {err:?}"),
+            },
             Action::DoScreenTransition(delay_ms) => {
                 self.backend.with_primary_renderer(|renderer| {
                     self.niri.do_screen_transition(renderer, delay_ms);
@@ -5732,6 +5742,7 @@ fn allowed_during_screenshot(action: &Action) -> bool {
             // Intended for binds such as volume up/down, lock the screen, etc.
             | Action::Spawn(_)
             | Action::SpawnSh(_)
+            | Action::WriteToSocket(_, _)
             // The screenshot UI can handle these.
             | Action::MoveColumnLeft(_)
             | Action::MoveColumnLeftOrToMonitorLeft
