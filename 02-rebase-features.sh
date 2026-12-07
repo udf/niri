@@ -5,6 +5,6 @@ mapfile -t FEATURES < <(git for-each-ref --format='%(refname:short)' 'refs/heads
 for feat in "${FEATURES[@]}"; do
   echo "Rebasing $feat..."
   git checkout "$feat"
-  git rebase main
+  git rebase base
   git push origin "$feat" --force-with-lease
 done
