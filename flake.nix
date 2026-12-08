@@ -211,6 +211,7 @@
               #
               # This should only be set with `RUSTFLAGS="$RUSTFLAGS -C your-flags"`
               RUSTFLAGS = niri.RUSTFLAGS;
+              RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
             };
           };
         }
