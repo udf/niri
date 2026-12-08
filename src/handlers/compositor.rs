@@ -239,7 +239,7 @@ impl CompositorHandler for State {
                         let new_focus = self.niri.layout.focus().map(|m| &m.window);
                         if new_focus == Some(&window) {
                             // We activated the newly opened window.
-                            self.maybe_warp_cursor_to_focus();
+                            self.maybe_warp_cursor_to_focus_with_floating(false);
                             self.niri.layer_shell_on_demand_focus = None;
                         }
 
@@ -304,7 +304,7 @@ impl CompositorHandler for State {
                     }
 
                     if was_active {
-                        self.maybe_warp_cursor_to_focus();
+                        self.maybe_warp_cursor_to_focus_with_floating(false);
                     }
 
                     // Newly-unmapped toplevels must perform the initial commit-configure sequence
