@@ -4772,6 +4772,32 @@ impl Niri {
         }
     }
 
+    /// Returns whether the screenshot UI should be hidden on `output` when the selection is on
+    /// another output.
+    fn hide_screenshot_ui_on_output(&self, output: &Output) -> bool {
+        let name = output.user_data().get::<OutputName>().unwrap();
+        self.config
+            .borrow()
+            .outputs
+            .find(name)
+            .is_some_and(|c| c.screenshot_ui_passthrough.is_some())
+    }
+
+    /// Returns whether the screenshot selection can be moved with the pointer across outputs.
+    ///
+    /// This is only allowed if all outputs have `screenshot-ui-passthrough` set, so that the
+    /// selection never moves onto an output that hides the screenshot UI.
+    pub fn screenshot_selection_can_move_across_outputs(&self) -> bool {
+        let config = self.config.borrow();
+        self.global_space.outputs().all(|output| {
+            let name = output.user_data().get::<OutputName>().unwrap();
+            config
+                .outputs
+                .find(name)
+                .is_some_and(|c| c.screenshot_ui_passthrough.is_some())
+        })
+    }
+
     pub fn render_to_vec<R: NiriRenderer>(
         &self,
         ctx: RenderCtx<R>,
@@ -4948,13 +4974,23 @@ impl Niri {
 
         // If the screenshot UI is open, draw it.
         if self.screenshot_ui.is_open() {
-            self.screenshot_ui
-                .render_output(output, ctx.target, &mut |elem| push(elem.into()));
+            // By default, the screenshot UI is drawn on all outputs. Outputs with
+            // `screenshot-ui-passthrough` set hide the UI unless the selection is on them.
+            let hide_ui = !self
+                .screenshot_ui
+                .selection_output()
+                .is_some_and(|sel_output| sel_output == output)
+                && self.hide_screenshot_ui_on_output(output);
 
-            // Add the backdrop for outputs that were connected while the screenshot UI was open.
-            push(backdrop);
+            if !hide_ui {
+                self.screenshot_ui
+                    .render_output(output, ctx.target, &mut |elem| push(elem.into()));
 
-            return;
+                // Add the backdrop for outputs that were connected while the screenshot UI was open.
+                push(backdrop);
+
+                return;
+            }
         }
 
         // Draw the hotkey overlay on top.
