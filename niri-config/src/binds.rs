@@ -250,6 +250,10 @@ pub enum Action {
     ToggleTouchpad,
     Spawn(#[knuffel(arguments)] Vec<String>),
     SpawnSh(#[knuffel(argument)] String),
+    WriteToSocket(
+        #[knuffel(argument)] String,
+        #[knuffel(argument)] String,
+    ),
     DoScreenTransition(#[knuffel(property(name = "delay-ms"))] Option<u16>),
     #[knuffel(skip)]
     ConfirmScreenshot {
@@ -538,8 +542,8 @@ pub enum Action {
     ClearDynamicCastTarget,
     #[knuffel(skip)]
     StopCast(u64),
-    ToggleOverview,
-    OpenOverview,
+    ToggleOverview(#[knuffel(property(name = "all-outputs"), default = true)] bool),
+    OpenOverview(#[knuffel(property(name = "all-outputs"), default = true)] bool),
     CloseOverview,
     #[knuffel(skip)]
     ToggleWindowUrgent(u64),
@@ -937,8 +941,8 @@ impl From<niri_ipc::Action> for Action {
             }
             niri_ipc::Action::ClearDynamicCastTarget {} => Self::ClearDynamicCastTarget,
             niri_ipc::Action::StopCast { session_id } => Self::StopCast(session_id),
-            niri_ipc::Action::ToggleOverview {} => Self::ToggleOverview,
-            niri_ipc::Action::OpenOverview {} => Self::OpenOverview,
+            niri_ipc::Action::ToggleOverview { all_outputs } => Self::ToggleOverview(all_outputs),
+            niri_ipc::Action::OpenOverview { all_outputs } => Self::OpenOverview(all_outputs),
             niri_ipc::Action::CloseOverview {} => Self::CloseOverview,
             niri_ipc::Action::ToggleWindowUrgent { id } => Self::ToggleWindowUrgent(id),
             niri_ipc::Action::SetWindowUrgent { id } => Self::SetWindowUrgent(id),
@@ -1268,7 +1272,7 @@ where
 
         if let Some(node) = allow_when_locked_node {
             for action in press_action.iter().chain(release_action.iter()) {
-                if !matches!(action, Action::Spawn(_) | Action::SpawnSh(_)) {
+                if !matches!(action, Action::Spawn(_) | Action::SpawnSh(_) | Action::WriteToSocket(_, _)) {
                     ctx.emit_error(DecodeError::unexpected(
                         node,
                         "property",

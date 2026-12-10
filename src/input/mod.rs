@@ -1,6 +1,8 @@
 use std::any::Any;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
+use std::io::Write as _;
+use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
 use calloop::timer::{TimeoutAction, Timer};
@@ -1032,6 +1034,14 @@ impl State {
                 let (token, _) = self.niri.activation_state.create_external_token(None);
                 self.spawner.spawn_sh(command, Some(token.clone()));
             }
+            Action::WriteToSocket(address, message) => match UnixStream::connect(&address) {
+                Ok(mut stream) => {
+                    if let Err(err) = stream.write_all(message.as_bytes()) {
+                        warn!("error writing to Unix socket {address:?}: {err:?}");
+                    }
+                }
+                Err(err) => warn!("error connecting to Unix socket {address:?}: {err:?}"),
+            },
             Action::DoScreenTransition(delay_ms) => {
                 self.backend.with_primary_renderer(|renderer| {
                     self.niri.do_screen_transition(renderer, delay_ms);
@@ -2750,12 +2760,12 @@ impl State {
             Action::StopCast(session_id) => {
                 self.niri.stop_cast(CastSessionId::from(session_id));
             }
-            Action::ToggleOverview => {
-                self.niri.layout.toggle_overview();
+            Action::ToggleOverview(all_outputs) => {
+                self.niri.layout.toggle_overview(all_outputs);
                 self.niri.queue_redraw_all();
             }
-            Action::OpenOverview => {
-                if self.niri.layout.open_overview() {
+            Action::OpenOverview(all_outputs) => {
+                if self.niri.layout.open_overview(all_outputs) {
                     self.niri.queue_redraw_all();
                 }
             }
@@ -3182,11 +3192,21 @@ impl State {
 
         new_pos = self.maybe_clamp_to_window_grabbing_mouse(new_pos);
 
-        if let Some(output) = self.niri.screenshot_ui.selection_output() {
-            let geom = self.niri.global_space.output_geometry(output).unwrap();
+        // Move the screenshot selection with the pointer, even across outputs.
+        if let Some(output) = self.niri.global_space.output_under(new_pos).next().cloned() {
+            let geom = self.niri.global_space.output_geometry(&output).unwrap();
             let point = (new_pos - geom.loc.to_f64())
                 .to_physical(output.current_scale().fractional_scale())
                 .to_i32_round::<i32>();
+
+            let moved_to_another_output = self
+                .niri
+                .screenshot_ui
+                .selection_output()
+                .is_some_and(|sel_output| sel_output != &output);
+            if moved_to_another_output {
+                self.niri.screenshot_ui.move_to_output(output);
+            }
 
             self.niri.screenshot_ui.pointer_motion(point, None);
         }
@@ -3271,7 +3291,7 @@ impl State {
                     .with_grab(|_, grab| grab_allows_hot_corner(grab))
                     .unwrap_or(true)
             {
-                self.niri.layout.toggle_overview();
+                self.niri.layout.toggle_overview(true);
             }
             self.niri.pointer_inside_hot_corner = true;
         }
@@ -3365,7 +3385,7 @@ impl State {
                     .with_grab(|_, grab| grab_allows_hot_corner(grab))
                     .unwrap_or(true)
             {
-                self.niri.layout.toggle_overview();
+                self.niri.layout.toggle_overview(true);
             }
             self.niri.pointer_inside_hot_corner = true;
         }
@@ -5732,6 +5752,7 @@ fn allowed_during_screenshot(action: &Action) -> bool {
             // Intended for binds such as volume up/down, lock the screen, etc.
             | Action::Spawn(_)
             | Action::SpawnSh(_)
+            | Action::WriteToSocket(_, _)
             // The screenshot UI can handle these.
             | Action::MoveColumnLeft(_)
             | Action::MoveColumnLeftOrToMonitorLeft
@@ -6193,8 +6214,8 @@ fn hardcoded_overview_binds<'a>() -> impl Iterator<Item = &'a Bind> + Clone {
     }
 
     const BINDS: &[Bind] = &[
-        bind(Keysym::Escape, Action::ToggleOverview, false),
-        bind(Keysym::Return, Action::ToggleOverview, false),
+        bind(Keysym::Escape, Action::ToggleOverview(true), false),
+        bind(Keysym::Return, Action::ToggleOverview(true), false),
         bind(Keysym::Left, Action::FocusColumnLeft, true),
         bind(Keysym::Right, Action::FocusColumnRight, true),
         bind(Keysym::Up, Action::FocusWindowOrWorkspaceUp, true),
@@ -6388,7 +6409,7 @@ mod tests {
             bind(
                 Trigger::Keysym(Keysym::Super_L),
                 Modifiers::empty(),
-                BoundAction::Release(Action::ToggleOverview),
+                BoundAction::Release(Action::ToggleOverview(true)),
             ),
         ]);
 

@@ -98,6 +98,29 @@ pub enum Request {
         /// Configuration to apply.
         action: OutputAction,
     },
+    /// Create a new virtual headless output.
+    /// Defaults to 1920x1080 @ 60 Hz when not specified.
+    CreateVirtualOutput {
+        /// Width in pixels.
+        #[serde(default)]
+        width: Option<u16>,
+        /// Height in pixels.
+        #[serde(default)]
+        height: Option<u16>,
+        /// Refresh rate in Hz.
+        #[serde(default)]
+        refresh_rate: Option<u32>,
+        /// Optional output name to use instead of auto-generated `HEADLESS-N`.
+        ///
+        /// When omitted, the compositor will pick a unique name.
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// Remove a virtual headless output by name.
+    RemoveVirtualOutput {
+        /// Identifier of the output to remove.
+        name: String,
+    },
     /// Start continuously receiving events from the compositor.
     ///
     /// The compositor should reply with `Reply::Ok(Response::Handled)`, then continuously send
@@ -143,6 +166,8 @@ pub enum Response {
     ///
     /// Map from output name to output info.
     Outputs(HashMap<String, Output>),
+    /// Virtual output successfully created.
+    VirtualOutputCreated(String),
     /// Information about workspaces.
     Workspaces(Vec<Workspace>),
     /// Information about open windows.
@@ -1161,9 +1186,25 @@ pub enum Action {
         session_id: u64,
     },
     /// Toggle (open/close) the Overview.
-    ToggleOverview {},
+    ToggleOverview {
+        /// Whether the Overview includes every output.
+        #[serde(default = "default_true")]
+        #[cfg_attr(
+            feature = "clap",
+            arg(long, action = clap::ArgAction::Set, default_value_t = true)
+        )]
+        all_outputs: bool,
+    },
     /// Open the Overview.
-    OpenOverview {},
+    OpenOverview {
+        /// Whether the Overview includes every output.
+        #[serde(default = "default_true")]
+        #[cfg_attr(
+            feature = "clap",
+            arg(long, action = clap::ArgAction::Set, default_value_t = true)
+        )]
+        all_outputs: bool,
+    },
     /// Close the Overview.
     CloseOverview {},
     /// Toggle urgent status of a window.

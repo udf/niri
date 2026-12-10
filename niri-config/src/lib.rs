@@ -646,6 +646,23 @@ mod tests {
         assert_eq!(config.input.keyboard.repeat_rate, 25);
     }
 
+    #[test]
+    fn overview_action_scope() {
+        let config = Config::parse_mem(
+            "binds { Mod+O { toggle-overview all-outputs=false; }; Mod+Shift+O { toggle-overview; }; }",
+        )
+        .unwrap();
+
+        assert_eq!(
+            config.binds.0[0].action,
+            binds::BoundAction::Press(binds::Action::ToggleOverview(false))
+        );
+        assert_eq!(
+            config.binds.0[1].action,
+            binds::BoundAction::Press(binds::Action::ToggleOverview(true))
+        );
+    }
+
     #[track_caller]
     fn do_parse(text: &str) -> Config {
         Config::parse_mem(text)
@@ -885,7 +902,7 @@ mod tests {
         // A release section binds only the release phase.
         assert!(matches!(
             action(2),
-            BoundAction::Release(Action::ToggleOverview)
+            BoundAction::Release(Action::ToggleOverview(true))
         ));
 
         // Both sections bind both phases.
@@ -893,7 +910,7 @@ mod tests {
             action(3),
             BoundAction::Both {
                 press: Action::CloseWindow,
-                release: Action::ToggleOverview,
+                release: Action::ToggleOverview(true),
             }
         ));
     }
@@ -1218,6 +1235,7 @@ mod tests {
 
                 touch {
                     map-to-output "eDP-1"
+                    map-to-focused-output
                 }
 
                 disable-power-key-handling
@@ -1631,6 +1649,7 @@ mod tests {
                     map_to_output: Some(
                         "eDP-1",
                     ),
+                    map_to_focused_output: true,
                 },
                 disable_power_key_handling: true,
                 warp_mouse_to_focus: Some(
@@ -1656,6 +1675,7 @@ mod tests {
                 [
                     Output {
                         off: false,
+                        create_virtual: false,
                         name: "eDP-1",
                         scale: Some(
                             FloatOrInt(
@@ -1716,6 +1736,7 @@ mod tests {
                     },
                     Output {
                         off: false,
+                        create_virtual: false,
                         name: "eDP-2",
                         scale: None,
                         transform: Normal,
@@ -1744,6 +1765,7 @@ mod tests {
                     },
                     Output {
                         off: false,
+                        create_virtual: false,
                         name: "eDP-3",
                         scale: None,
                         transform: Normal,
@@ -2807,7 +2829,9 @@ mod tests {
                             ),
                         },
                         action: Release(
-                            ToggleOverview,
+                            ToggleOverview(
+                                true,
+                            ),
                         ),
                         repeat: false,
                         pass_through: None,
