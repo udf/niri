@@ -4930,8 +4930,13 @@ impl Niri {
         )
         .into();
 
-        // If the screenshot UI is open, draw it.
-        if self.screenshot_ui.is_open() {
+        // If the screenshot UI is open, draw it on the output holding the selection; other
+        // outputs are rendered normally.
+        if self
+            .screenshot_ui
+            .selection_output()
+            .is_some_and(|sel_output| sel_output == output)
+        {
             self.screenshot_ui
                 .render_output(output, ctx.target, &mut |elem| push(elem.into()));
 

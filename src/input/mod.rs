@@ -3182,11 +3182,21 @@ impl State {
 
         new_pos = self.maybe_clamp_to_window_grabbing_mouse(new_pos);
 
-        if let Some(output) = self.niri.screenshot_ui.selection_output() {
-            let geom = self.niri.global_space.output_geometry(output).unwrap();
+        // Move the screenshot selection with the pointer, even across outputs.
+        if let Some(output) = self.niri.global_space.output_under(new_pos).next().cloned() {
+            let geom = self.niri.global_space.output_geometry(&output).unwrap();
             let point = (new_pos - geom.loc.to_f64())
                 .to_physical(output.current_scale().fractional_scale())
                 .to_i32_round::<i32>();
+
+            let moved_to_another_output = self
+                .niri
+                .screenshot_ui
+                .selection_output()
+                .is_some_and(|sel_output| sel_output != &output);
+            if moved_to_another_output {
+                self.niri.screenshot_ui.move_to_output(output);
+            }
 
             self.niri.screenshot_ui.pointer_motion(point, None);
         }
