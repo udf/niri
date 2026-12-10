@@ -1713,6 +1713,7 @@ mod tests {
                             },
                         ),
                         layout: None,
+                        screenshot_ui_passthrough: None,
                     },
                     Output {
                         off: false,
@@ -1741,6 +1742,7 @@ mod tests {
                         backdrop_color: None,
                         hot_corners: None,
                         layout: None,
+                        screenshot_ui_passthrough: None,
                     },
                     Output {
                         off: false,
@@ -1772,6 +1774,7 @@ mod tests {
                         backdrop_color: None,
                         hot_corners: None,
                         layout: None,
+                        screenshot_ui_passthrough: None,
                     },
                 ],
             ),
