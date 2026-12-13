@@ -261,6 +261,10 @@ pub struct Niri {
     /// Mapped outputs, sorted by their name and position.
     pub sorted_outputs: Vec<Output>,
 
+    /// Outputs that should be ignored by monitor-switching actions
+    /// (focus/move monitor left/right/up/down/next/previous).
+    pub outputs_hidden_from_switching: HashSet<Output>,
+
     // Windows which don't have a buffer attached yet.
     pub unmapped_windows: HashMap<WlSurface, Unmapped>,
 
@@ -2952,6 +2956,7 @@ impl Niri {
             layout,
             global_space: Space::default(),
             sorted_outputs: Vec::default(),
+            outputs_hidden_from_switching: HashSet::new(),
             output_state: HashMap::new(),
             unmapped_windows: HashMap::new(),
             unmapped_layer_surfaces: HashSet::new(),
@@ -3163,6 +3168,7 @@ impl Niri {
             name: OutputName,
             position: Option<Point<i32, Logical>>,
             config: Option<niri_config::Position>,
+            hidden_from_switching: bool,
         }
 
         let config = self.config.borrow();
@@ -3170,13 +3176,15 @@ impl Niri {
         for output in self.global_space.outputs().chain(new_output) {
             let name = output.user_data().get::<OutputName>().unwrap();
             let position = self.global_space.output_geometry(output).map(|geo| geo.loc);
-            let config = config.outputs.find(name).and_then(|c| c.position);
+            let c = config.outputs.find(name);
+            let config = c.and_then(|c| c.position);
 
             outputs.push(Data {
                 output: output.clone(),
                 name: name.clone(),
                 position,
                 config,
+                hidden_from_switching: c.is_some_and(|c| c.hidden_from_switching),
             });
         }
         drop(config);
@@ -3206,12 +3214,19 @@ impl Niri {
             .map(|Data { output, .. }| output.clone())
             .collect();
 
+        self.outputs_hidden_from_switching = outputs
+            .iter()
+            .filter(|data| data.hidden_from_switching)
+            .map(|data| data.output.clone())
+            .collect();
+
         for data in outputs.into_iter() {
             let Data {
                 output,
                 name,
                 position,
                 config,
+                hidden_from_switching: _,
             } = data;
 
             let size = output_size(&output).to_i32_round();
@@ -4021,6 +4036,7 @@ impl Niri {
 
         self.global_space
             .outputs()
+            .filter(|output| !self.outputs_hidden_from_switching.contains(*output))
             .map(|output| (output, self.global_space.output_geometry(output).unwrap()))
             .filter(|(_, geo)| center(*geo).x < center(current_geo).x && geo.overlaps(extended_geo))
             .min_by_key(|(_, geo)| center(current_geo).x - center(*geo).x)
@@ -4037,6 +4053,7 @@ impl Niri {
 
         self.global_space
             .outputs()
+            .filter(|output| !self.outputs_hidden_from_switching.contains(*output))
             .map(|output| (output, self.global_space.output_geometry(output).unwrap()))
             .filter(|(_, geo)| center(*geo).x > center(current_geo).x && geo.overlaps(extended_geo))
             .min_by_key(|(_, geo)| center(*geo).x - center(current_geo).x)
@@ -4053,6 +4070,7 @@ impl Niri {
 
         self.global_space
             .outputs()
+            .filter(|output| !self.outputs_hidden_from_switching.contains(*output))
             .map(|output| (output, self.global_space.output_geometry(output).unwrap()))
             .filter(|(_, geo)| center(*geo).y < center(current_geo).y && geo.overlaps(extended_geo))
             .min_by_key(|(_, geo)| center(current_geo).y - center(*geo).y)
@@ -4069,6 +4087,7 @@ impl Niri {
 
         self.global_space
             .outputs()
+            .filter(|output| !self.outputs_hidden_from_switching.contains(*output))
             .map(|output| (output, self.global_space.output_geometry(output).unwrap()))
             .filter(|(_, geo)| center(*geo).y > center(current_geo).y && geo.overlaps(extended_geo))
             .min_by_key(|(_, geo)| center(*geo).y - center(current_geo).y)
@@ -4077,24 +4096,34 @@ impl Niri {
     }
 
     pub fn output_previous_of(&self, current: &Output) -> Option<Output> {
-        self.sorted_outputs
-            .iter()
-            .rev()
-            .skip_while(|&output| output != current)
-            .nth(1)
-            .or(self.sorted_outputs.last())
-            .filter(|&output| output != current)
+        let mut previous = None;
+        for output in self.switchable_outputs() {
+            if output == current {
+                break;
+            }
+            previous = Some(output);
+        }
+        previous
+            .or_else(|| self.switchable_outputs().last())
+            .filter(|output| *output != current)
             .cloned()
     }
 
     pub fn output_next_of(&self, current: &Output) -> Option<Output> {
+        self.switchable_outputs()
+            .skip_while(|output| *output != current)
+            .nth(1)
+            .or_else(|| self.switchable_outputs().next())
+            .filter(|output| *output != current)
+            .cloned()
+    }
+
+    /// Outputs that switching actions may target, excluding those with
+    /// `hidden-from-switching` set.
+    fn switchable_outputs(&self) -> impl Iterator<Item = &Output> {
         self.sorted_outputs
             .iter()
-            .skip_while(|&output| output != current)
-            .nth(1)
-            .or(self.sorted_outputs.first())
-            .filter(|&output| output != current)
-            .cloned()
+            .filter(|output| !self.outputs_hidden_from_switching.contains(*output))
     }
 
     pub fn output_left(&self) -> Option<Output> {
