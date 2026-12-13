@@ -1694,6 +1694,7 @@ mod tests {
                         ),
                         drm_lease: false,
                         focus_at_startup: true,
+                        hidden_from_switching: false,
                         background_color: Some(
                             Color {
                                 r: 0.09803922,
@@ -1737,6 +1738,7 @@ mod tests {
                         variable_refresh_rate: None,
                         drm_lease: false,
                         focus_at_startup: false,
+                        hidden_from_switching: false,
                         background_color: None,
                         backdrop_color: None,
                         hot_corners: None,
@@ -1768,6 +1770,7 @@ mod tests {
                         variable_refresh_rate: None,
                         drm_lease: false,
                         focus_at_startup: false,
+                        hidden_from_switching: false,
                         background_color: None,
                         backdrop_color: None,
                         hot_corners: None,
