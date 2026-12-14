@@ -17,7 +17,7 @@ echo ".meta" >> .git/info/exclude
 
 ### `feat/add-column-alignment-actions`
 
-[niri#3033](https://github.com/niri-wm/niri/pull/3033): `align-column-left`/`align-column-right` actions; floating windows aren't handled.
+[niri#4417](https://github.com/niri-wm/niri/pull/4417): `align-column-left`/`align-column-right` actions; floating windows aren't handled.
 
 ### `feat/overview-active-output`
 
