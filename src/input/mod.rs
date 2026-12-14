@@ -2067,7 +2067,7 @@ impl State {
                 }
             }
             Action::AlignColumn(horizontal) => {
-                self.niri.layout.align_column(horizontal);
+                self.niri.layout.align_column(horizontal, true);
                 // FIXME: granular (added by artiepoole)
                 self.niri.queue_redraw_all();
             }
