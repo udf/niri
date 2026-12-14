@@ -2265,14 +2265,16 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn center_column(&mut self) {
-        self.align_column(Some(HorizontalAlignment::Center))
+        self.align_column(Some(HorizontalAlignment::Center), true)
     }
 
-    pub fn align_column(&mut self, alignment: Option<HorizontalAlignment>) {
+    pub fn align_column(&mut self, alignment: Option<HorizontalAlignment>, persist: bool) {
         if self.columns.is_empty() {
             return;
         }
-        self.columns[self.active_column_idx].alignment = alignment;
+        if persist {
+            self.columns[self.active_column_idx].alignment = alignment;
+        }
         if let Some(alignment) = alignment {
             self.animate_view_offset_to_column_aligned(
                 None,
@@ -2340,7 +2342,9 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             return;
         }
 
-        self.align_column(horizontal);
+        // Align without persisting it as the column's preferred alignment
+        // (unlike AlignColumn).
+        self.align_column(horizontal, false);
     }
 
     pub fn center_visible_columns(&mut self) {

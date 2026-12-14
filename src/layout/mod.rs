@@ -2428,11 +2428,15 @@ impl<W: LayoutElement> Layout<W> {
         workspace.center_window(id);
     }
 
-    pub fn align_column(&mut self, horizontal: Option<HorizontalAlignment>) {
+    pub fn align_column(
+        &mut self,
+        horizontal: Option<HorizontalAlignment>,
+        persist: bool,
+    ) {
         let Some(workspace) = self.active_workspace_mut() else {
             return;
         };
-        workspace.align_column(horizontal)
+        workspace.align_column(horizontal, persist)
     }
 
     pub fn align_window(
