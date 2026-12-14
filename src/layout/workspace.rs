@@ -1188,9 +1188,9 @@ impl<W: LayoutElement> Workspace<W> {
         }
     }
 
-    pub fn align_column(&mut self, horizontal: Option<HorizontalAlignment>) {
+    pub fn align_column(&mut self, horizontal: Option<HorizontalAlignment>, persist: bool) {
         if !self.floating_is_active.get() {
-            self.scrolling.align_column(horizontal);
+            self.scrolling.align_column(horizontal, persist);
         }
     }
 
