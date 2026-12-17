@@ -11,10 +11,6 @@ echo ".meta" >> .git/info/exclude
 
 ## Feature branches
 
-### `feat/virtual-outputs`
-
-[niri#3800](https://github.com/niri-wm/niri/pull/3800): virtual outputs via IPC (`create-virtual-output`) or config (`create-virtual` keyword).
-
 ### `feat/add-column-alignment-actions`
 
 [niri#4417](https://github.com/niri-wm/niri/pull/4417): `align-column-left`/`align-column-right` actions; floating windows aren't handled.
