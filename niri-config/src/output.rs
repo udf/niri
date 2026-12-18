@@ -71,6 +71,8 @@ pub struct Output {
     pub drm_lease: bool,
     #[knuffel(child)]
     pub focus_at_startup: bool,
+    #[knuffel(child)]
+    pub hidden_from_switching: bool,
     // Deprecated; use layout.background_color.
     #[knuffel(child)]
     pub background_color: Option<Color>,
@@ -102,6 +104,7 @@ impl Default for Output {
             off: false,
             drm_lease: false,
             focus_at_startup: false,
+            hidden_from_switching: false,
             name: String::new(),
             scale: None,
             transform: Transform::Normal,
