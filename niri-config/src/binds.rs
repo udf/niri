@@ -251,6 +251,10 @@ pub enum Action {
     ToggleTouchpad,
     Spawn(#[knuffel(arguments)] Vec<String>),
     SpawnSh(#[knuffel(argument)] String),
+    WriteToSocket(
+        #[knuffel(argument)] String,
+        #[knuffel(argument)] String,
+    ),
     DoScreenTransition(#[knuffel(property(name = "delay-ms"))] Option<u16>),
     #[knuffel(skip)]
     ConfirmScreenshot {
@@ -1288,7 +1292,7 @@ where
 
         if let Some(node) = allow_when_locked_node {
             for action in press_action.iter().chain(release_action.iter()) {
-                if !matches!(action, Action::Spawn(_) | Action::SpawnSh(_)) {
+                if !matches!(action, Action::Spawn(_) | Action::SpawnSh(_) | Action::WriteToSocket(_, _)) {
                     ctx.emit_error(DecodeError::unexpected(
                         node,
                         "property",
