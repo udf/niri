@@ -1293,7 +1293,7 @@ impl Op {
                 let id = id.filter(|id| layout.has_window(id));
                 layout.align_window(id.as_ref(), horizontal, vertical);
             }
-            Op::AlignColumn(alignment) => layout.align_column(alignment),
+            Op::AlignColumn(alignment) => layout.align_column(alignment, false),
             Op::FocusWorkspaceDown => layout.switch_workspace_down(),
             Op::FocusWorkspaceUp => layout.switch_workspace_up(),
             Op::FocusWorkspace(idx) => layout.switch_workspace(idx),
