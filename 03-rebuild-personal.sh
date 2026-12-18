@@ -6,9 +6,12 @@ mapfile -t FEATURES < <(git for-each-ref --format='%(refname:short)' 'refs/heads
 git checkout personal
 git reset --hard base
 
-if [ ${#FEATURES[@]} -gt 0 ]; then
-  git merge --no-edit "${FEATURES[@]}"
-fi
+# Merge sequentially, not as one octopus: duplicated patches between stacked
+# feature branches only merge cleanly one at a time.
+for feat in "${FEATURES[@]}"; do
+  echo "Merging "$feat""
+  git merge --no-edit "$feat"
+done
 
 MAIN_HASH=$(git rev-parse --short main)
 TAG="personal-main@${MAIN_HASH}"
