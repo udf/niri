@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::ffi::OsStr;
+use std::io::Write as _;
 use std::os::fd::{AsFd, AsRawFd};
+use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -27,7 +29,11 @@ static ORIGINAL_NOFILE_RLIMIT_CUR: Atomic<rlim_t> = Atomic::new(0);
 static ORIGINAL_NOFILE_RLIMIT_MAX: Atomic<rlim_t> = Atomic::new(0);
 
 type Message = (Vec<String>, Option<XdgActivationToken>);
-pub struct Spawner(async_channel::Sender<Message>);
+type SocketMessage = (String, String);
+pub struct Spawner {
+    sender: async_channel::Sender<Message>,
+    socket_sender: async_channel::Sender<SocketMessage>,
+}
 
 impl Spawner {
     pub fn new() -> Spawner {
@@ -56,7 +62,32 @@ impl Spawner {
             })
             .unwrap();
 
-        Self(sender)
+        // Connecting and writing to a Unix socket can block (e.g. a full listen backlog or a
+        // peer that stops reading), so do it off the event loop thread, like spawning.
+        let (socket_sender, socket_receiver) = async_channel::unbounded::<SocketMessage>();
+
+        thread::Builder::new()
+            .name("Socket Writer".to_owned())
+            .spawn(move || {
+                while let Ok((address, message)) = socket_receiver.recv_blocking() {
+                    match UnixStream::connect(&address) {
+                        Ok(mut stream) => {
+                            if let Err(err) = stream.write_all(message.as_bytes()) {
+                                warn!("error writing to Unix socket {address:?}: {err:?}");
+                            }
+                        }
+                        Err(err) => {
+                            warn!("error connecting to Unix socket {address:?}: {err:?}");
+                        }
+                    }
+                }
+            })
+            .unwrap();
+
+        Self {
+            sender,
+            socket_sender,
+        }
     }
 
     /// Spawns the command to run independently of the compositor.
@@ -67,8 +98,17 @@ impl Spawner {
             return;
         }
 
-        if let Err(err) = self.0.send_blocking((command, token)) {
+        if let Err(err) = self.sender.send_blocking((command, token)) {
             warn!("error sending command to the spawning thread: {err:?}");
+        }
+    }
+
+    /// Writes a message to a Unix socket, off the event loop thread.
+    pub fn write_to_socket(&self, address: String, message: String) {
+        let _span = tracy_client::span!();
+
+        if let Err(err) = self.socket_sender.send_blocking((address, message)) {
+            warn!("error sending socket write to the socket writer thread: {err:?}");
         }
     }
 
