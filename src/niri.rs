@@ -1138,7 +1138,11 @@ impl State {
         true
     }
 
-    pub fn move_cursor_to_focused_tile(&mut self, mode: CenterCoords) -> bool {
+    pub fn move_cursor_to_focused_tile(
+        &mut self,
+        mode: CenterCoords,
+        allow_floating: bool,
+    ) -> bool {
         if !self.niri.keyboard_focus.is_layout() {
             return false;
         }
@@ -1151,6 +1155,10 @@ impl State {
             return false;
         };
         let monitor = self.niri.layout.monitor_for_output(output).unwrap();
+
+        if !allow_floating && monitor.active_workspace_ref().floating_is_active() {
+            return false;
+        }
 
         let mut rv = false;
         let rect = monitor.active_window_visual_rectangle();
@@ -1224,6 +1232,10 @@ impl State {
     }
 
     pub fn maybe_warp_cursor_to_focus(&mut self) -> bool {
+        self.maybe_warp_cursor_to_focus_with_floating(true)
+    }
+
+    pub fn maybe_warp_cursor_to_focus_with_floating(&mut self, allow_floating: bool) -> bool {
         let focused = match self.niri.config.borrow().input.warp_mouse_to_focus {
             None => return false,
             Some(inner) => match inner.mode {
@@ -1232,7 +1244,7 @@ impl State {
                 Some(WarpMouseToFocusMode::CenterXyAlways) => CenterCoords::BothAlways,
             },
         };
-        self.move_cursor_to_focused_tile(focused)
+        self.move_cursor_to_focused_tile(focused, allow_floating)
     }
 
     pub fn maybe_warp_cursor_to_focus_centered(&mut self) -> bool {
@@ -1244,7 +1256,7 @@ impl State {
                 Some(WarpMouseToFocusMode::CenterXyAlways) => CenterCoords::BothAlways,
             },
         };
-        self.move_cursor_to_focused_tile(focused)
+        self.move_cursor_to_focused_tile(focused, true)
     }
 
     pub fn refresh_pointer_contents(&mut self) {
