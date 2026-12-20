@@ -13,7 +13,7 @@ echo ".meta" >> .git/info/exclude
 
 ### `feat/add-column-alignment-actions`
 
-[niri#4417](https://github.com/niri-wm/niri/pull/4417): `align-column-left`/`align-column-right` actions; floating windows aren't handled.
+[niri#4417](https://github.com/niri-wm/niri/pull/4417): `align-column-left`/`align-column-right` actions
 
 ### `feat/overview-active-output`
 
@@ -26,6 +26,14 @@ echo ".meta" >> .git/info/exclude
 ### `feat/more-sane-floating-cursor-warping`
 
 Don't warp cursor on window open/close or when switching focus↔tiling.
+
+### `feat/no-persist-window-alignment`
+
+Make `align-window` (from `feat/add-column-alignment-actions`) align the window without persisting an alignment preference for the column.
+
+### `feat/recent-windows-active-output`
+
+Restrict the recent-windows (MRU) UI to render only on the active output.
 
 ### `feat/screenshot-ui-passthrough`
 
