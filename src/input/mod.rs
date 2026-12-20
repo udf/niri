@@ -1036,6 +1036,9 @@ impl State {
                 let (token, _) = self.niri.activation_state.create_external_token(None);
                 self.spawner.spawn_sh(command, Some(token.clone()));
             }
+            Action::WriteToSocket(address, message) => {
+                self.spawner.write_to_socket(address, message);
+            }
             Action::DoScreenTransition(delay_ms) => {
                 self.backend.with_primary_renderer(|renderer| {
                     self.niri.do_screen_transition(renderer, delay_ms);
@@ -5777,6 +5780,7 @@ fn allowed_during_screenshot(action: &Action) -> bool {
             // Intended for binds such as volume up/down, lock the screen, etc.
             | Action::Spawn(_)
             | Action::SpawnSh(_)
+            | Action::WriteToSocket(_, _)
             // The screenshot UI can handle these.
             | Action::MoveColumnLeft(_)
             | Action::MoveColumnLeftOrToMonitorLeft
