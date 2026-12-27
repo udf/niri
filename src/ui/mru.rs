@@ -1114,6 +1114,11 @@ impl WindowMruUi {
             }
         };
 
+        // Only render on the output the UI was opened on; leave other outputs untouched.
+        if *output != inner.output {
+            return;
+        }
+
         let _span = tracy_client::span!("WindowMruUi::render_output");
 
         let alpha = progress.clamp(0., 1.) as f32;
