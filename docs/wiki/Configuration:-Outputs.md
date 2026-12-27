@@ -15,6 +15,7 @@ output "eDP-1" {
     variable-refresh-rate // on-demand=true
     // drm-lease
     focus-at-startup
+    // hidden-from-switching
     backdrop-color "#001100"
     // max-bpc 8
 
@@ -262,6 +263,20 @@ output "HDMI-A-1" {
 // ...if HDMI-A-1 wasn't connected, focus DP-2 instead.
 output "DP-2" {
     focus-at-startup
+}
+```
+
+### `hidden-from-switching`
+
+Make this output invisible to actions that switch monitors, as if it did not exist.
+This affects directional and cyclic monitor actions: `focus-monitor-left/right/up/down/next/previous`, `move-window-to-monitor-*`, `move-column-to-monitor-*`, and `move-workspace-to-monitor-*`.
+
+Actions that explicitly name an output (e.g. `focus-monitor "HDMI-A-1"`) still work on this output.
+
+```kdl
+// Never switch focus or move anything to this monitor implicitly.
+output "HDMI-A-1" {
+    hidden-from-switching
 }
 ```
 
