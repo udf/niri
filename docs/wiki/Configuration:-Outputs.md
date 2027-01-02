@@ -18,6 +18,7 @@ output "eDP-1" {
     // hidden-from-switching
     backdrop-color "#001100"
     // max-bpc 8
+    // screenshot-ui-passthrough
 
     hot-corners {
         // off
@@ -358,6 +359,22 @@ output "DP-2" {
     hot-corners {
         off
     }
+}
+```
+
+### `screenshot-ui-passthrough`
+
+<sup>Since: next release</sup>
+
+By default, the screenshot UI is drawn on all outputs.
+With this flag set, the screenshot UI on this output becomes passthrough: the output shows through with its normal content unless the screenshot selection is on this output, in which case the screenshot UI is drawn on it.
+
+Note that the screenshot selection can only be moved with the pointer across outputs if *all* outputs have this option set, so that the selection never moves onto an output that hides the screenshot UI.
+
+```kdl
+// Only show the screenshot UI on the laptop panel when the selection is there.
+output "eDP-1" {
+    screenshot-ui-passthrough
 }
 ```
 
